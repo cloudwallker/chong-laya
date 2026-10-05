@@ -10,11 +10,11 @@
 
 [快速开始](#快速开始) · [基准结果](#基准结果) · [完整评测报告](reports/baseline/README.md)
 
-这是一个可检查模型行为的学习项目，不提供可靠的购物建议。页面中的概率只表示模型在三个选项间的相对倾向，不代表建议正确的概率。
+用同一购物场景的不同表述和候选顺序观察模型选择，结合随附案例检查其表现。页面中的概率表示模型在三个选项间的相对倾向；其准确性需要通过预先标注的案例评估。
 
 ![真实基准记录 buy-07 的输入、模型选择和候选概率可视化](docs/images/demo.png)
 
-图为真实推理记录 `buy-07` 的可视化示例，**不是应用界面截图**。原始请求与返回可在[机器可读报告](reports/baseline/results.json)中核对。
+图为真实推理记录 `buy-07` 的可视化示例。原始请求与返回可在[机器可读报告](reports/baseline/results.json)中核对。
 
 ![chong-laya](docs/images/cartoon-infographic.png)
 
@@ -45,7 +45,7 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 | `skip` | 不冲 | 存在预算压力；或替代品足够且主要受促销驱动 |
 | `wait` | 等等 | 其余情况，包括关键条件不清楚 |
 
-标准要求优先考虑预算压力；「有替代品」本身不直接等于「不冲」。这些只是模型收到的选项说明，不保证模型遵循。Laya 的[模型限制说明](https://huggingface.co/convaiinnovations/laya-multilingual#limits)指出多语言权重未经校准，可能过度自信。本项目未微调、未校准，也不生成决策理由。
+标准要求优先考虑预算压力；「有替代品」本身不直接等于「不冲」。模型依据这些选项说明推理，实际表现见下面的基准结果。Laya 的[模型限制说明](https://huggingface.co/convaiinnovations/laya-multilingual#limits)指出多语言权重未经校准，可能过度自信。本项目使用原始权重，返回选择与未经校准的概率，供模型行为分析；实际购物仍需结合个人需求和预算判断。
 
 页面支持最多 **500 个字符**；推理前还会使用实际 tokenizer 检查 token 长度，避免输入被截断。空白、过长或超出 token 预算的输入会报 `InputError`；模型加载失败报 `ModelLoadError`；推理失败或响应无效报 `InferenceError`，不会生成替代决定。
 

@@ -8,11 +8,11 @@ English | [简体中文](README.md)
 
 [Run locally](#run-locally) · [Baseline evaluation](#baseline-evaluation) · [Full evaluation report (Chinese)](reports/baseline/README.md)
 
-This is an experiment for inspecting model behavior, not a reliable shopping adviser. The displayed probabilities express the model's relative preference among three options; they are **not** the probability that its advice is correct.
+Compare different phrasings of a shopping situation and candidate orders to inspect the model's choices against the included cases. Displayed probabilities express relative preference among the three options; accuracy is evaluated against cases labeled before inference.
 
 ![Visualization of the real buy-07 baseline input, model choice, and candidate probabilities](docs/images/demo.png)
 
-This visualizes the real `buy-07` inference record; **it is not an application screenshot**. The exact request and response are available in the [machine-readable report](reports/baseline/results.json).
+This visualizes the real `buy-07` inference record. The exact request and response are available in the [machine-readable report](reports/baseline/results.json).
 
 ![chong-laya](docs/images/cartoon-infographic.png)
 
@@ -49,7 +49,7 @@ The project calls the `choice` interface in the [official Laya SDK](https://gith
 | `skip` | 不冲 | Budget pressure; or an adequate substitute and motivation mainly from a promotion |
 | `wait` | 等等 | Other situations, including missing key information |
 
-Budget pressure has priority in the written criteria, but the application does not override the model's choice with fixed rules. The [model card's limits](https://huggingface.co/convaiinnovations/laya-multilingual#limits) warn that the multilingual weights are uncalibrated and can be overconfident. This project does not fine-tune or calibrate the model, and it does not generate reasons for decisions.
+Budget pressure has priority in the written criteria; the application reports the model's actual choice. The [model card's limits](https://huggingface.co/convaiinnovations/laya-multilingual#limits) warn that the multilingual weights are uncalibrated and can be overconfident. The project uses the original weights and returns choices and uncalibrated probabilities for model behavior analysis. Actual purchases still require your own assessment of needs and budget.
 
 Input is limited to **500 characters**. Before inference, the application also checks the length with the actual tokenizer to avoid silent truncation. Blank, overlong, or token-budget-exceeding input raises `InputError`; load failures raise `ModelLoadError`; inference failures or invalid responses raise `InferenceError`.
 
