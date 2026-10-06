@@ -1,4 +1,6 @@
 """今天你冲了吗 — a local, inspectable Laya choice experiment."""
+from pathlib import Path
+
 import streamlit as st
 
 from chong.runtime import configure_runtime
@@ -12,27 +14,7 @@ from chong.decision import (  # noqa: E402
 
 st.set_page_config(page_title="今天你冲了吗 · Laya 决策实验", page_icon="🟠", layout="wide")
 
-st.markdown("""
-<style>
-.block-container { max-width: 1120px; padding-top: 2.6rem; padding-bottom: 2rem; }
-h1 { font-size: clamp(2.4rem, 5vw, 4rem) !important; letter-spacing: -.04em; line-height: 1.15 !important; }
-h2, h3 { letter-spacing: -.025em; }
-.lab-mark { font: 700 11px/1.4 monospace; letter-spacing: .16em; color: #687466; margin-bottom: 22px; }
-.lab-mark span { color: #E7683C; }
-.intro { color: #666D65; font-size: 17px; line-height: 1.8; max-width: 580px; margin-bottom: 28px; }
-.section-label { color: #798074; font: 600 11px/1.5 monospace; letter-spacing: .14em; margin-bottom: 12px; }
-.status-pill { border: 1px solid #DDDED4; border-radius: 50px; padding: 8px 15px; display: inline-block; font-size: 12px; color: #5D6C59; }
-.verdict { font-size: 66px; font-weight: 800; line-height: 1.2; letter-spacing: -.07em; margin: 12px 0 12px; }
-.empty-result { padding: 48px 15px 40px; text-align: center; color: #81897D; }
-.empty-result .possibilities { font-size: 32px; font-weight: 700; color: #A8AEA2; letter-spacing: .08em; margin-bottom: 22px; }
-.empty-result p { font-size: 14px; line-height: 1.9; }
-.footer-note { border-top: 1px solid #DDDCD2; margin-top: 36px; padding-top: 17px; font: 11px/1.6 monospace; letter-spacing: .08em; color: #8A8F82; }
-div[data-testid="stTextArea"] textarea { line-height: 1.8; border-radius: 12px; }
-div[data-testid="stButton"] button { border-radius: 10px; }
-div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 18px; }
-@media (max-width: 640px) { .block-container { padding-top: 1.4rem; } .verdict { font-size: 52px; } }
-</style>
-""", unsafe_allow_html=True)
+st.markdown("<style>" + Path(__file__).with_name("ui.css").read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
 
 PRESETS = {
     "确实需要": "每天用电脑写文档，现有键盘多个按键失灵，家里没有备用键盘；更换费用已经列入预算。",
@@ -75,7 +57,8 @@ with left:
     context = st.text_area(
         "描述购物情况", key="context", height=185, max_chars=MAX_CONTEXT_CHARS,
         placeholder="比如：旧耳机坏了，每天开会需要用，预算已留好，也没有备用……",
-        on_change=clear_result, label_visibility="collapsed",
+        on_change=clear_result,
+        help="用途、预算与替代品越具体，越容易观察模型如何比较三个选项。",
     )
     submitted = st.button("冲不冲 →", key="decide", type="primary", width="stretch")
     st.caption("首次点击会下载并加载模型；之后复用。下载完成后可离线运行。")
@@ -97,13 +80,15 @@ with left:
     if st.session_state["problem"]:
         kind, message = st.session_state["problem"]
         getattr(st, kind)(message)
+        if kind == "error":
+            st.caption("输入已保留。确认模型缓存或下载连接可用后，再点击「冲不冲」重试；无需重新填写。")
 
 with right:
     st.markdown('<div class="section-label">02 / MODEL DECISION</div>', unsafe_allow_html=True)
     with st.container(border=True):
         result = st.session_state["result"]
         if result is None:
-            st.markdown('''<div class="empty-result"><div class="possibilities">冲 · 等等 · 不冲</div>
+            st.markdown('''<div class="empty-result"><div class="section-label">等待一次比较</div><div class="possibilities">冲 · 等等 · 不冲</div>
             <p>一个情境，三个选项。<br>点击「冲不冲」，在这里查看模型的选择。</p></div>''', unsafe_allow_html=True)
         else:
             choice = result["choice"]

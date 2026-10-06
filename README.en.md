@@ -1,5 +1,9 @@
 # 今天你冲了吗? · Should I Buy It?
 
+中文简介：本地 Laya 购物决策教学实验：输入情境并查看三个选项的模型倾向。界面提供可见输入标签、清晰的结果层级、窄屏布局与加载失败后的重试指引。
+
+English summary: A local Laya shopping-decision learning experiment with visible input labels, clear result hierarchy, narrow-screen layouts and recovery guidance after model-load failures.
+
 ### A local lab for exploring Laya's shopping decisions
 
 **Describe a purchase, then inspect Laya's buy / wait / skip choice, uncalibrated probabilities, inference time, and raw request and response.**
