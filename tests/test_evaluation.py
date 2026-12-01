@@ -1,11 +1,13 @@
 """Catch misleading metrics, lost failures, and accidental inclusion of warmup."""
 import json
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from chong.evaluation import load_cases, run_evaluation, write_report, runtime_metadata
+from chong.evaluation import load_cases, main, run_evaluation, write_report, runtime_metadata
 
 
 CASES = [
@@ -46,6 +48,20 @@ class ScriptedEngine:
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_list_cases_validates_without_loading_a_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "cases.jsonl"
+            source.write_text("\n".join(json.dumps(row) for row in CASES), encoding="utf-8")
+            output = StringIO()
+            with patch("chong.runtime.configure_runtime", side_effect=AssertionError), redirect_stdout(output):
+                self.assertEqual(main(["--cases", str(source), "--list-cases"]), 0)
+            rows = json.loads(output.getvalue())
+            self.assertEqual([row["id"] for row in rows], [row["id"] for row in CASES])
+            self.assertNotIn("context", rows[0])
+            source.write_text(json.dumps(CASES[0]), encoding="utf-8")
+            with redirect_stderr(StringIO()):
+                self.assertEqual(main(["--cases", str(source), "--list-cases"]), 1)
+
     def test_metadata_reads_actual_sdk_cache_not_project_default(self):
         with tempfile.TemporaryDirectory() as directory:
             cache = Path(directory)
