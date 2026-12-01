@@ -126,3 +126,5 @@ tests/                  自动测试
 应用只在当前会话保留输入和结果，不保存购物历史；首次下载权重需要访问 Hugging Face。页面默认供本地使用，避免把输入中的私人信息放入公开截图或评测案例。[Laya 代码](https://github.com/NandhaKishorM/laya)及[模型](https://huggingface.co/convaiinnovations/laya-multilingual)采用 Apache-2.0 许可；本仓库不包含模型权重。[jevlike](https://github.com/vinnylarouge/jevlike) 的「上下文 + 候选选项」实验启发了这里的接口设计。
 
 维护者：[@cloudwallker](https://github.com/cloudwallker)
+
+运行 `python -m chong.evaluation --list-cases` 可离线校验用例及其语义配对，并从标准输出读取含编号、标签、类别、配对编号和改写类型的 JSON 列表。使用 `--cases PATH` 指定其他案例集。

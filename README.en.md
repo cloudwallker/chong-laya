@@ -129,3 +129,5 @@ tests/                  Automated tests
 The app keeps input and results only in the current session and does not save shopping history. Initial weight download contacts Hugging Face. [Laya code](https://github.com/NandhaKishorM/laya) and its [model](https://huggingface.co/convaiinnovations/laya-multilingual) use Apache-2.0; this repository does not contain model weights. The [jevlike](https://github.com/vinnylarouge/jevlike) context-plus-candidates experiment inspired the interface approach.
 
 Maintainer: [@cloudwallker](https://github.com/cloudwallker)
+
+Run `python -m chong.evaluation --list-cases` to validate case fields and paraphrase pairs offline and print their IDs, labels, categories and pair metadata as JSON. Use `--cases PATH` for another case file.
