@@ -9,14 +9,21 @@ def summarize(data):
     matrix = {label: dict.fromkeys(labels, 0) for label in labels}
     unavailable = 0
     for row in data["rows"]:
+        if not isinstance(row, dict):
+            raise ValueError("evaluation rows must be objects")
         expected = row["expected"]
         if expected not in matrix:
             raise ValueError("unknown expected label")
         baseline = row.get("baseline")
-        if not baseline or baseline.get("choice") is None:
+        if baseline is not None and not isinstance(baseline, dict):
+            raise ValueError("baseline must be an object or null")
+        if baseline is None or baseline.get("choice") is None:
             unavailable += 1
             continue
-        matrix[expected][baseline["choice"]] += 1
+        choice = baseline["choice"]
+        if not isinstance(choice, str) or choice not in labels:
+            raise ValueError("unknown prediction label")
+        matrix[expected][choice] += 1
     return {"expected_by_predicted": matrix, "unavailable": unavailable}
 
 
