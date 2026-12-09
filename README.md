@@ -126,3 +126,9 @@ tests/                  自动测试
 应用只在当前会话保留输入和结果，不保存购物历史；首次下载权重需要访问 Hugging Face。页面默认供本地使用，避免把输入中的私人信息放入公开截图或评测案例。[Laya 代码](https://github.com/NandhaKishorM/laya)及[模型](https://huggingface.co/convaiinnovations/laya-multilingual)采用 Apache-2.0 许可；本仓库不包含模型权重。[jevlike](https://github.com/vinnylarouge/jevlike) 的「上下文 + 候选选项」实验启发了这里的接口设计。
 
 维护者：[@cloudwallker](https://github.com/cloudwallker)
+
+从已保存的评测生成「预期选项 × 模型选项」混淆矩阵，单列未获得决策的样本。
+
+```sh
+python scripts/decision_matrix.py reports/baseline/results.json
+```

@@ -129,3 +129,9 @@ tests/                  Automated tests
 The app keeps input and results only in the current session and does not save shopping history. Initial weight download contacts Hugging Face. [Laya code](https://github.com/NandhaKishorM/laya) and its [model](https://huggingface.co/convaiinnovations/laya-multilingual) use Apache-2.0; this repository does not contain model weights. The [jevlike](https://github.com/vinnylarouge/jevlike) context-plus-candidates experiment inspired the interface approach.
 
 Maintainer: [@cloudwallker](https://github.com/cloudwallker)
+
+Build an expected-by-predicted confusion matrix from a saved evaluation. Review class errors without reloading the model.
+
+```sh
+python scripts/decision_matrix.py reports/baseline/results.json
+```
