@@ -49,3 +49,27 @@ class DecisionMatrixTests(unittest.TestCase):
             self.assertIsNone(json.loads(run([row]).stdout)["change_rate"])
             for malformed in ("", {}, [{**row, "reordered": {"choice": "unknown"}}]):
                 self.assertEqual(run(malformed).returncode, 2)
+
+    def test_paraphrase_matching_handles_shuffled_partial_and_duplicate_pairs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "saved.json"
+
+            def run(rows):
+                path.write_text(json.dumps({"rows": rows}), encoding="utf-8")
+                return subprocess.run([sys.executable, str(SCRIPT), str(path), "--paraphrase-changes"],
+                                      capture_output=True)
+
+            a = dict(pair_id="p", expected="wait", variant="original", baseline={"choice": "buy"})
+            b = dict(a, variant="paraphrase", baseline={"choice": "skip"})
+            rows = [b, dict(a, pair_id="x"), dict(b, pair_id="z", baseline=None),
+                    a, dict(a, pair_id="z"), dict(a, pair_id="y"),
+                    dict(a, pair_id="y", variant="paraphrase")]
+            result = json.loads(run(rows).stdout)
+            self.assertEqual(result["unavailable_pairs"], ["x", "z"])
+            self.assertEqual(result["original_by_paraphrase"]["buy"]["skip"], 1)
+            self.assertEqual(result["change_rate"], .5)
+            self.assertEqual(result["changes"], [dict(pair_id="p", expected="wait",
+                                                      original="buy", paraphrase="skip")])
+            self.assertIsNone(json.loads(run([a]).stdout)["change_rate"])
+            for bad in (a, dict(b, expected="skip"), dict(b, pair_id=" "), dict(b, variant="other")):
+                self.assertEqual(run([a, bad]).returncode, 2)

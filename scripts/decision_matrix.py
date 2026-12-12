@@ -50,16 +50,56 @@ def summarize(data, order_changes=False):
     return {"expected_by_predicted": matrix, "unavailable": unavailable}
 
 
+def paraphrase_changes(data):
+    """Match variants by pair ID, independent of row order."""
+    if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
+        raise ValueError("expected a list of evaluation rows")
+    pairs = {}
+    for row in data["rows"]:
+        if not isinstance(row, dict):
+            raise ValueError("evaluation rows must be objects")
+        key = row.get("pair_id")
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("expected a nonempty pair_id")
+        variant, expected = row.get("variant"), row.get("expected")
+        if variant not in ("original", "paraphrase") or expected not in LABELS:
+            raise ValueError("unknown variant or expected label")
+        pair = pairs.setdefault(key.strip(), {"expected": expected})
+        if pair["expected"] != expected or variant in pair:
+            raise ValueError("inconsistent labels or duplicate variant in pair")
+        pair[variant] = choice_for(row, "baseline")
+
+    matrix = {label: dict.fromkeys(LABELS, 0) for label in LABELS}
+    changes = []
+    unavailable = []
+    for key, pair in sorted(pairs.items()):
+        before, after = pair.get("original"), pair.get("paraphrase")
+        if before is None or after is None:
+            unavailable.append(key)
+            continue
+        matrix[before][after] += 1
+        if before != after:
+            changes.append({"pair_id": key, "expected": pair["expected"],
+                            "original": before, "paraphrase": after})
+    comparable = len(pairs) - len(unavailable)
+    return {"original_by_paraphrase": matrix, "unavailable_pairs": unavailable,
+            "comparable": comparable, "changed": len(changes), "changes": changes,
+            "change_rate": len(changes) / comparable if comparable else None}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="path to the saved input file")
-    parser.add_argument("--order-changes", action="store_true",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--paraphrase-changes", action="store_true",
+                      help="compare baseline choices within each original/paraphrase pair")
+    mode.add_argument("--order-changes", action="store_true",
                         help="compare baseline choices with the reversed option order")
     args = parser.parse_args()
     try:
         with args.input.open(encoding="utf-8-sig") as source:
             data = json.load(source)
-        result = summarize(data, args.order_changes)
+        result = paraphrase_changes(data) if args.paraphrase_changes else summarize(data, args.order_changes)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(2, f"Invalid input: {exc}\n")
     print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
