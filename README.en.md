@@ -135,3 +135,5 @@ Build an expected-by-predicted confusion matrix from a saved evaluation. Review 
 ```sh
 python scripts/decision_matrix.py reports/baseline/results.json
 ```
+
+Append `--order-changes` to compare each baseline choice (row) with the choice after reversing the options (column). Pairs missing either decision count as `unavailable`. The change rate uses comparable pairs only and is `null` when none are available.

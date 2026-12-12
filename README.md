@@ -132,3 +132,5 @@ tests/                  自动测试
 ```sh
 python scripts/decision_matrix.py reports/baseline/results.json
 ```
+
+在上面的命令末尾加 `--order-changes`，即可查看候选项逆序前后的选择转移矩阵。行代表原顺序选择，列代表逆序选择。任一侧缺少决策的样本单列为 `unavailable`，变化率只统计两次都有选择的样本，没有可比样本时返回 `null`。

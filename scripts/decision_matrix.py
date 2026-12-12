@@ -4,37 +4,62 @@ import json
 from pathlib import Path
 
 
-def summarize(data):
-    labels = ("buy", "wait", "skip")
-    matrix = {label: dict.fromkeys(labels, 0) for label in labels}
-    unavailable = 0
+LABELS = ("buy", "wait", "skip")
+
+
+def choice_for(row, field):
+    result = row.get(field)
+    if result is None:
+        return None
+    if not isinstance(result, dict):
+        raise ValueError(f"{field} must be an object or null")
+    choice = result.get("choice")
+    if choice is not None and choice not in LABELS:
+        raise ValueError(f"unknown {field} prediction label")
+    return choice
+
+
+def summarize(data, order_changes=False):
+    if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
+        raise ValueError("expected a list of evaluation rows")
+    matrix = {label: dict.fromkeys(LABELS, 0) for label in LABELS}
+    unavailable = changed = comparable = 0
     for row in data["rows"]:
         if not isinstance(row, dict):
             raise ValueError("evaluation rows must be objects")
         expected = row["expected"]
-        if expected not in matrix:
+        if expected not in LABELS:
             raise ValueError("unknown expected label")
-        baseline = row.get("baseline")
-        if baseline is not None and not isinstance(baseline, dict):
-            raise ValueError("baseline must be an object or null")
-        if baseline is None or baseline.get("choice") is None:
+        baseline = choice_for(row, "baseline")
+        if order_changes:
+            reordered = choice_for(row, "reordered")
+            if baseline is None or reordered is None:
+                unavailable += 1
+                continue
+            matrix[baseline][reordered] += 1
+            comparable += 1
+            changed += baseline != reordered
+        elif baseline is None:
             unavailable += 1
-            continue
-        choice = baseline["choice"]
-        if not isinstance(choice, str) or choice not in labels:
-            raise ValueError("unknown prediction label")
-        matrix[expected][choice] += 1
+        else:
+            matrix[expected][baseline] += 1
+    if order_changes:
+        return {"baseline_by_reordered": matrix, "unavailable": unavailable,
+                "comparable": comparable, "changed": changed,
+                "change_rate": changed / comparable if comparable else None}
     return {"expected_by_predicted": matrix, "unavailable": unavailable}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="path to the saved input file")
+    parser.add_argument("--order-changes", action="store_true",
+                        help="compare baseline choices with the reversed option order")
     args = parser.parse_args()
     try:
         with args.input.open(encoding="utf-8-sig") as source:
             data = json.load(source)
-        result = summarize(data)
+        result = summarize(data, args.order_changes)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(2, f"Invalid input: {exc}\n")
     print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
