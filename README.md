@@ -136,3 +136,5 @@ python scripts/decision_matrix.py reports/baseline/results.json
 在上面的命令末尾加 `--order-changes`，即可查看候选项逆序前后的选择转移矩阵。行代表原顺序选择，列代表逆序选择。任一侧缺少决策的样本单列为 `unavailable`，变化率只统计两次都有选择的样本，没有可比样本时返回 `null`。
 
 添加 `--paraphrase-changes` 可按 `pair_id` 配对原句与改写句，列出基线决策的转移矩阵和改变选择的组。缺句或缺结果的组单独列出，不计入变化率。同一组重复变体或预期标签冲突会报错。请与选项逆序分析分开运行。
+
+运行 `python -m chong.evaluation --list-cases` 可离线校验用例及其语义配对，并从标准输出读取含编号、标签、类别、配对编号和改写类型的 JSON 列表。使用 `--cases PATH` 指定其他案例集。

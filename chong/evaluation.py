@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import platform
 import statistics
+import sys
 
 LABELS = {"buy": "冲", "wait": "等等", "skip": "不冲"}
 REVERSED_ORDER = ("skip", "wait", "buy")
@@ -20,6 +21,8 @@ def load_cases(path):
         if not line.strip():
             continue
         case = json.loads(line)
+        if not isinstance(case, dict):
+            raise ValueError(f"第 {line_number} 行必须是 JSON 对象")
         for field in ("id", "context", "expected", "category", "pair_id", "variant"):
             if not isinstance(case.get(field), str) or not case[field].strip():
                 raise ValueError(f"第 {line_number} 行缺少有效字段 {field}")
@@ -174,13 +177,23 @@ def runtime_metadata():
 
 def main(argv=None):
     from chong.runtime import ROOT, configure_runtime
-    configure_runtime()
-    from chong.decision import DecisionEngine
-
     parser = argparse.ArgumentParser(description="运行真实 Laya 模型的中文购物决策评测")
     parser.add_argument("--cases", type=Path, default=ROOT / "data/cases.jsonl")
     parser.add_argument("--output", type=Path, default=ROOT / "reports/latest")
+    parser.add_argument("--list-cases", action="store_true", help="离线校验并列出用例编号、标签、类别及语义对")
     args = parser.parse_args(argv)
+    if args.list_cases:
+        try:
+            cases = load_cases(args.cases)
+        except (OSError, ValueError) as exc:
+            print(f"用例校验失败：{exc}", file=sys.stderr)
+            return 1
+        fields = ("id", "expected", "category", "pair_id", "variant")
+        print(json.dumps([{key: case[key] for key in fields} for case in cases], ensure_ascii=False))
+        return 0
+    configure_runtime()
+    from chong.decision import DecisionEngine
+
     try:
         cases = load_cases(args.cases)
         print(f"加载 Laya CPU 模型；预热后运行 {len(cases)} 条基准及 {len(cases)} 条逆序请求。", flush=True)

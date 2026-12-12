@@ -139,3 +139,5 @@ python scripts/decision_matrix.py reports/baseline/results.json
 Append `--order-changes` to compare each baseline choice (row) with the choice after reversing the options (column). Pairs missing either decision count as `unavailable`. The change rate uses comparable pairs only and is `null` when none are available.
 
 Use `--paraphrase-changes` to match original and rewritten prompts by `pair_id`. The report shows a baseline transition matrix and changed pairs. Incomplete pairs are listed separately and excluded from the change rate. Duplicate variants and conflicting expected labels are rejected. Run separately from the option order analysis.
+
+Run `python -m chong.evaluation --list-cases` to validate case fields and paraphrase pairs offline and print their IDs, labels, categories and pair metadata as JSON. Use `--cases PATH` for another case file.
