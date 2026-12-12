@@ -141,3 +141,5 @@ Append `--order-changes` to compare each baseline choice (row) with the choice a
 Use `--paraphrase-changes` to match original and rewritten prompts by `pair_id`. The report shows a baseline transition matrix and changed pairs. Incomplete pairs are listed separately and excluded from the change rate. Duplicate variants and conflicting expected labels are rejected. Run separately from the option order analysis.
 
 Run `python -m chong.evaluation --list-cases` to validate case fields and paraphrase pairs offline and print their IDs, labels, categories and pair metadata as JSON. Use `--cases PATH` for another case file.
+
+Run `python scripts/decision_matrix.py reports/baseline/results.json --by-category` to compare saved baseline decisions across scenario categories. Each group reports correct, scored and unavailable predictions. Accuracy uses only scored examples and is `null` when no prediction is available.

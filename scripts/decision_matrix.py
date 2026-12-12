@@ -19,10 +19,11 @@ def choice_for(row, field):
     return choice
 
 
-def summarize(data, order_changes=False):
+def summarize(data, order_changes=False, by_category=False):
     if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
         raise ValueError("expected a list of evaluation rows")
     matrix = {label: dict.fromkeys(LABELS, 0) for label in LABELS}
+    categories = {}
     unavailable = changed = comparable = 0
     for row in data["rows"]:
         if not isinstance(row, dict):
@@ -31,7 +32,17 @@ def summarize(data, order_changes=False):
         if expected not in LABELS:
             raise ValueError("unknown expected label")
         baseline = choice_for(row, "baseline")
-        if order_changes:
+        if by_category:
+            category = row.get("category")
+            if not isinstance(category, str) or not category.strip():
+                raise ValueError("a nonempty category is required")
+            group = categories.setdefault(category.strip(), {"correct": 0, "scored": 0, "unavailable": 0})
+            if baseline is None:
+                group["unavailable"] += 1
+            else:
+                group["scored"] += 1
+                group["correct"] += expected == baseline
+        elif order_changes:
             reordered = choice_for(row, "reordered")
             if baseline is None or reordered is None:
                 unavailable += 1
@@ -43,6 +54,10 @@ def summarize(data, order_changes=False):
             unavailable += 1
         else:
             matrix[expected][baseline] += 1
+    if by_category:
+        for group in categories.values():
+            group["accuracy"] = group["correct"] / group["scored"] if group["scored"] else None
+        return {"categories": categories}
     if order_changes:
         return {"baseline_by_reordered": matrix, "unavailable": unavailable,
                 "comparable": comparable, "changed": changed,
@@ -91,6 +106,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="path to the saved input file")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--by-category", action="store_true",
+                      help="show correct, scored and unavailable baselines per category")
     mode.add_argument("--paraphrase-changes", action="store_true",
                       help="compare baseline choices within each original/paraphrase pair")
     mode.add_argument("--order-changes", action="store_true",
@@ -99,7 +116,7 @@ def main():
     try:
         with args.input.open(encoding="utf-8-sig") as source:
             data = json.load(source)
-        result = paraphrase_changes(data) if args.paraphrase_changes else summarize(data, args.order_changes)
+        result = paraphrase_changes(data) if args.paraphrase_changes else summarize(data, args.order_changes, args.by_category)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(2, f"Invalid input: {exc}\n")
     print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))

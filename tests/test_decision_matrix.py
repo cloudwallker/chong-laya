@@ -9,6 +9,21 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/decision_matrix.py"
 
 
 class DecisionMatrixTests(unittest.TestCase):
+    def test_categories_exclude_unavailable_baselines_and_keep_empty_scores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.json"
+            rows = [dict(category="need", expected="wait", baseline={"choice": "buy"}),
+                    dict(category="need", expected="wait", baseline={"choice": "wait"}),
+                    dict(category="need", expected="wait"), dict(category="other", expected="skip")]
+            args = [sys.executable, str(SCRIPT), str(path), "--by-category"]
+            path.write_text(json.dumps({"rows": rows}), encoding="utf-8")
+            result = json.loads(subprocess.run(args, check=True, capture_output=True).stdout)["categories"]
+            self.assertEqual(result["need"], {"scored": 2, "correct": 1, "accuracy": .5, "unavailable": 1})
+            self.assertIsNone(result["other"]["accuracy"])
+            rows[-1]["category"] = " "
+            path.write_text(json.dumps({"rows": rows}), encoding="utf-8")
+            self.assertEqual(subprocess.run(args, capture_output=True).returncode, 2)
+
     def test_saved_baselines_and_input_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "report.json"
