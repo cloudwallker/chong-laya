@@ -143,3 +143,7 @@ Use `--paraphrase-changes` to match original and rewritten prompts by `pair_id`.
 Run `python -m chong.evaluation --list-cases` to validate case fields and paraphrase pairs offline and print their IDs, labels, categories and pair metadata as JSON. Use `--cases PATH` for another case file.
 
 Run `python scripts/decision_matrix.py reports/baseline/results.json --by-category` to compare saved baseline decisions across scenario categories. Each group reports correct, scored and unavailable predictions. Accuracy uses only scored examples and is `null` when no prediction is available.
+
+## Inspect errors by decision
+
+`python scripts/decision_matrix.py reports/baseline/results.json --class-report` shows precision, recall and F1 for buy, wait and skip. Rows without predictions are counted separately. Macro F1 averages the classes present on either side of the scored matrix. Undefined rates appear as null.

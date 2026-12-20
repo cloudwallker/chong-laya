@@ -9,6 +9,23 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/decision_matrix.py"
 
 
 class DecisionMatrixTests(unittest.TestCase):
+    def test_class_report_distinguishes_missing_and_zero_scores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "result.json"
+            rows = [dict(expected=label, baseline={"choice": pred})
+                    for label, pred in [("buy", "buy"), ("wait", "buy"), ("skip", None)]]
+            path.write_text(json.dumps(dict(rows=rows)))
+            cmd = [sys.executable, str(SCRIPT), str(path), "--class-report"]
+            result = json.loads(subprocess.check_output(cmd))
+            self.assertEqual(result["unavailable"], 1)
+            self.assertEqual(result["classes"]["buy"]["precision"], .5)
+            self.assertEqual(result["classes"]["wait"]["recall"], 0)
+            self.assertIsNone(result["classes"]["wait"]["precision"])
+            self.assertIsNone(result["classes"]["skip"]["f1"])
+            self.assertAlmostEqual(result["macro_f1"], 1 / 3)
+            path.write_text('{"rows":[]}')
+            self.assertIsNone(json.loads(subprocess.check_output(cmd))["macro_f1"])
+
     def test_categories_exclude_unavailable_baselines_and_keep_empty_scores(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "report.json"

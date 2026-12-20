@@ -140,3 +140,7 @@ python scripts/decision_matrix.py reports/baseline/results.json
 运行 `python -m chong.evaluation --list-cases` 可离线校验用例及其语义配对，并从标准输出读取含编号、标签、类别、配对编号和改写类型的 JSON 列表。使用 `--cases PATH` 指定其他案例集。
 
 运行 `python scripts/decision_matrix.py reports/baseline/results.json --by-category`，可离线比较各情境类别的判断表现。每组分别列出答对数、有效预测数、缺失数和准确率。没有有效预测时准确率为 `null`，避免把缺失当作答错。
+
+## 查看各决策类别的错误
+
+`python scripts/decision_matrix.py reports/baseline/results.json --class-report` 分别显示购买、等待、跳过的精确率、召回率和 F1。未作答的样本单列。宏平均 F1 只计算在有效样本的预期或预测中出现过的类别。分母为零的指标保留为空值。

@@ -102,6 +102,27 @@ def paraphrase_changes(data):
             "change_rate": len(changes) / comparable if comparable else None}
 
 
+def class_report(data):
+    """Score each decision class, excluding rows with no baseline prediction."""
+    summary = summarize(data)
+    matrix = summary["expected_by_predicted"]
+    classes = {}
+    for label in LABELS:
+        correct = matrix[label][label]
+        support = sum(matrix[label].values())
+        predicted = sum(row[label] for row in matrix.values())
+        classes[label] = {
+            "support": support,
+            "predicted": predicted,
+            "precision": correct / predicted if predicted else None,
+            "recall": correct / support if support else None,
+            "f1": 2 * correct / (support + predicted) if support + predicted else None,
+        }
+    scores = [row["f1"] for row in classes.values() if row["f1"] is not None]
+    return {"classes": classes, "unavailable": summary["unavailable"],
+            "macro_f1": sum(scores) / len(scores) if scores else None}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="path to the saved input file")
@@ -112,11 +133,18 @@ def main():
                       help="compare baseline choices within each original/paraphrase pair")
     mode.add_argument("--order-changes", action="store_true",
                         help="compare baseline choices with the reversed option order")
+    mode.add_argument("--class-report", action="store_true",
+                      help="show per-decision precision, recall, F1 and macro F1")
     args = parser.parse_args()
     try:
         with args.input.open(encoding="utf-8-sig") as source:
             data = json.load(source)
-        result = paraphrase_changes(data) if args.paraphrase_changes else summarize(data, args.order_changes, args.by_category)
+        if args.class_report:
+            result = class_report(data)
+        elif args.paraphrase_changes:
+            result = paraphrase_changes(data)
+        else:
+            result = summarize(data, args.order_changes, args.by_category)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(2, f"Invalid input: {exc}\n")
     print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
